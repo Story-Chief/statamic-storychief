@@ -6,7 +6,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Statamic\Entries\Entry;
-use Statamic\Facades\Asset;
 use Statamic\Facades\AssetContainer;
 use Statamic\Fields\Field;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -47,9 +46,7 @@ class AssetFieldHandler extends BaseFieldHandler
         );
 
         /** @var \Statamic\Assets\Asset $asset */
-        $asset = Asset::make();
-        $asset->container($assetContainer);
-        $asset->path(ltrim($assetContainer->url(),"/")); // Set it to the disk folder of the container.
+        $asset = $assetContainer->makeAsset($this->file_name);
 
         $path = $this->createTempFile();
         $uploaded_file = new UploadedFile($path, $this->file_name);

@@ -4,12 +4,22 @@
 
 Connect your Statamic website to [StoryChief](https://storychief.io) and publish straight to Statamic.
 
-Looking for [Statamic 2](https://github.com/Story-Chief/statamic-addon)?
-
 ## Installation
 
 1. Add the addon through the addon manager or `composer require storychief/statamic-storychief`
 2. Publish the configuration `php artisan vendor:publish --tag=storychief-config`
+
+## Compatibility
+
+| Addon version | Statamic version | Support status |
+| --- | --- | --- |
+| [Legacy addon](https://github.com/Story-Chief/statamic-addon) | `2.x` | Unsupported |
+| `1.x` | `3.x`, `4.x`, `5.x` | Unsupported |
+| `2.x` | `5.x`, `6.x` | Supported |
+
+Composer will select the newest addon release compatible with the installed
+Statamic version. New development and fixes target the `2.x` branch. The `1.x`
+branch is retained for reference, but Statamic 3 and 4 are no longer supported.
 
 
 ## HOW IT WORKS
@@ -35,5 +45,7 @@ Set your website's url on your Statamic channel and press save. Your website sho
 
 ## REQUIREMENTS
 
-This plugin requires a StoryChief account. Not a StoryChief user
-yet? [Sign up for free](https://app.storychief.io/register)!
+- Statamic 5 or 6
+- A StoryChief account
+
+Not a StoryChief user yet? [Sign up for free](https://app.storychief.io/register)!

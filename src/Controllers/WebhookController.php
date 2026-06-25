@@ -87,7 +87,11 @@ class WebhookController
         $entry->blueprint(config('storychief.blueprint'));
         $entry->slug(Slug::unique($slug));
         $entry->locale(request()->get('data.language'));
-        $entry->date(Carbon::now());
+
+        if ($entry->collection()->dated()) {
+            $entry->date(Carbon::now());
+        }
+
         $entry->published(true);
 
         $entry = (new StoryChiefMappingHandler($entry, $this->payload))->map();
