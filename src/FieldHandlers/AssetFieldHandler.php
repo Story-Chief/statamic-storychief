@@ -4,7 +4,6 @@ namespace StoryChief\StoryChief\FieldHandlers;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Storage;
 use Statamic\Entries\Entry;
 use Statamic\Facades\AssetContainer;
 use Statamic\Fields\Field;
@@ -33,9 +32,9 @@ class AssetFieldHandler extends BaseFieldHandler
     /**
      * @inheritdoc
      *
-     * @return string|null
+     * @return string|string[]|null
      */
-    public function getValue(): ?string
+    public function getValue()
     {
         if (!filter_var($this->payload_value, FILTER_VALIDATE_URL)) {
             return null;
@@ -45,16 +44,26 @@ class AssetFieldHandler extends BaseFieldHandler
           Arr::get($this->field->config(), 'container')
         );
 
+        $folder = trim(Arr::get($this->field->config(), 'folder', ''), '/');
+        $assetPath = $folder
+          ? "$folder/$this->file_name"
+          : $this->file_name;
+
         /** @var \Statamic\Assets\Asset $asset */
-        $asset = $assetContainer->makeAsset($this->file_name);
+        $asset = $assetContainer->makeAsset($assetPath);
 
         $path = $this->createTempFile();
-        $uploaded_file = new UploadedFile($path, $this->file_name);
-        $asset->upload($uploaded_file)->save();
 
-        $this->deleteTempFile();
+        try {
+            $uploaded_file = new UploadedFile($path, $this->file_name);
+            $asset->upload($uploaded_file)->save();
+        } finally {
+            $this->deleteTempFile($path);
+        }
 
-        return $asset->path();
+        return Arr::get($this->field->config(), 'max_files') === 1
+          ? $asset->path()
+          : [$asset->path()];
     }
 
     /**
@@ -62,18 +71,33 @@ class AssetFieldHandler extends BaseFieldHandler
      */
     protected function createTempFile(): string
     {
-        Http::sink(storage_path("/app/$this->file_name"))
-          ->get($this->payload_value);
+        $path = tempnam(sys_get_temp_dir(), 'storychief_');
 
-        return realpath(storage_path("/app/$this->file_name"));
+        if ($path === false) {
+            throw new \RuntimeException('Could not create a temporary file.');
+        }
+
+        try {
+            Http::sink($path)
+              ->get($this->payload_value)
+              ->throw();
+        } catch (\Throwable $exception) {
+            $this->deleteTempFile($path);
+
+            throw $exception;
+        }
+
+        return $path;
     }
 
     /**
      * @return void
      */
-    protected function deleteTempFile(): void
+    protected function deleteTempFile(string $path): void
     {
-        Storage::disk('local')->delete($this->file_name);
+        if (is_file($path)) {
+            unlink($path);
+        }
     }
 
 }
